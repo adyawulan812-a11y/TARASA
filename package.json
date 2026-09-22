@@ -1,9 +1,13 @@
 {
     "private": true,
     "type": "module",
+    "packageManager": "npm@8.18.0",
     "scripts": {
         "dev": "vite",
         "build": "vite build"
+    },
+    "engines": {
+        "node": ">=20"
     },
     "devDependencies": {
         "@vitejs/plugin-react": "^5.1.0",
