@@ -11,12 +11,11 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'nama',
+        'name',
         'email',
         'password',
-        'alamat',
-        'no_hp',
-        'role', // 'user' atau 'admin'
+        'role',
+        'photo',
     ];
 
     protected $hidden = [
@@ -24,15 +23,7 @@ class User extends Authenticatable
         'remember_token',
     ];
 
-    // 🔗 Relasi: 1 user bisa punya banyak pesanan
-    public function orders()
-    {
-        return $this->hasMany(Order::class);
-    }
-
-    // Cek apakah user adalah admin
-    public function isAdmin()
-    {
-        return $this->role === 'admin';
-    }
+    protected $casts = [
+        'password' => 'hashed',
+    ];
 }

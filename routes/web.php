@@ -1,76 +1,132 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\ProductController;
-use App\Http\Controllers\OrderController;
-use App\Http\Controllers\CheckoutController;
-use App\Http\Controllers\UserController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\ProductAdminController;
-use App\Http\Controllers\Admin\OrderAdminController;
-use App\Http\Controllers\Admin\UserAdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NasabahController;
+use App\Http\Controllers\PengajuanController;
+use App\Http\Controllers\PencairanController;
+use App\Http\Controllers\PengembalianController;
+use App\Http\Controllers\RiwayatController;
+use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\AngsuranController;
+use App\Http\Controllers\KelompokController;
+
+
 
 /*
 |--------------------------------------------------------------------------
-| Web Routes Sweetella 🍰
+| LOGIN
 |--------------------------------------------------------------------------
-| Semua rute website e-commerce Sweetella ada di sini.
-| Warna dominan pink soft, tampilan manis, fungsi lengkap 
 */
 
-Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
-Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+Route::get('/login', [AuthController::class, 'showLogin'])
+    ->name('login');
 
-Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])
+    ->name('login.process');
 
-Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])
+    ->name('password.request');
+
+Route::post('/forgot-password', [AuthController::class, 'updateForgotPassword'])
+    ->name('password.update');
 
 
-// Setelah login, masuk ke halaman utama (misal HomeController)
-Route::get('/home', [HomeController::class, 'index'])->middleware('auth');
+    /*
+|--------------------------------------------------------------------------
+| LOGOUT
+|--------------------------------------------------------------------------
+*/
 
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->name('logout');
 
-// ===========================
-// 🍪 HALAMAN USER (pelanggan)
-// ===========================
-Route::get('/', [HomeController::class, 'index'])->name('home');
+/*
+|--------------------------------------------------------------------------
+| ADMIN
+|--------------------------------------------------------------------------
+*/
 
-// Produk
-Route::get('/produk', [ProductController::class, 'index'])->name('produk.index');
-Route::get('/produk/{id}', [ProductController::class, 'show'])->name('produk.show');
+Route::middleware(['auth'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
 
-// Pesanan & Checkout
-Route::middleware(['auth'])->group(function() {
-    Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.index');
-    Route::post('/checkout/proses', [CheckoutController::class, 'store'])->name('checkout.store');
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->name('dashboard');
+  Route::resource('user', UserController::class)
+            ->except(['show']);
 
-    Route::get('/pesanan', [OrderController::class, 'index'])->name('pesanan.index');
-    Route::get('/pesanan/{id}', [OrderController::class, 'show'])->name('pesanan.show');
+            Route::get('/nasabah/import', function () {
+    return view('nasabah.import');
+})->name('nasabah.import.form');
 
-    // Profil & Riwayat
-    Route::get('/profil', [UserController::class, 'profile'])->name('user.profile');
-    Route::post('/profil/update', [UserController::class, 'updateProfile'])->name('user.updateProfile');
-    Route::get('/riwayat', [UserController::class, 'orderHistory'])->name('user.riwayat');
-});
+Route::post('/nasabah/import', [NasabahController::class, 'import'])
+    ->name('nasabah.import');
 
-// ===========================
-//  HALAMAN ADMIN
-// ===========================
-Route::prefix('admin')->middleware(['auth', 'isAdmin'])->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
+    Route::post('/nasabah/import-jumlah-pengajuan', [NasabahController::class, 'importJumlahPengajuan'])
+    ->name('nasabah.importJumlahPengajuan');
 
-    // CRUD Produk
-    Route::resource('/produk', ProductAdminController::class, ['as' => 'admin']);
+    Route::get('/nasabah/sinkronisasi-kelompok', [NasabahController::class, 'sinkronisasiKelompok'])
+    ->name('nasabah.sinkronisasi.kelompok');
+        Route::resource('nasabah', NasabahController::class);
 
-    // Manajemen Pesanan
-    Route::get('/pesanan', [OrderAdminController::class, 'index'])->name('admin.pesanan.index');
-    Route::get('/pesanan/{id}', [OrderAdminController::class, 'show'])->name('admin.pesanan.show');
-    Route::post('/pesanan/{id}/status', [OrderAdminController::class, 'updateStatus'])->name('admin.pesanan.updateStatus');
+        Route::resource('pengajuan', PengajuanController::class);
+        Route::post(
+    '/pengajuan/import',
+    [PengajuanController::class, 'import']
+)->name('pengajuan.import');
 
-    // Kelola User
-    Route::get('/user', [UserAdminController::class, 'index'])->name('admin.user.index');
-    Route::delete('/user/{id}', [UserAdminController::class, 'destroy'])->name('admin.user.destroy');
-});
+        Route::resource('pencairan', PencairanController::class);
+
+        // Route::resource('pengembalian', PengembalianController::class);
+
+        Route::get('/riwayat', [RiwayatController::class, 'index'])
+            ->name('riwayat.index');
+
+        Route::get('/riwayat/{nasabah}', [RiwayatController::class, 'show'])
+            ->name('riwayat.show');
+
+        Route::get('/laporan', [LaporanController::class, 'index'])
+            ->name('laporan.index');
+
+        Route::get('/laporan/{nasabah}', [LaporanController::class, 'show'])
+            ->name('laporan.show');
+
+        Route::get('/laporan-cetak', [LaporanController::class, 'print'])
+            ->name('laporan.print');
+
+         Route::get('/profile', [ProfileController::class, 'index'])
+            ->name('profile');
+
+        Route::put('/profile', [ProfileController::class, 'update'])
+            ->name('profile.update');
+            
+       Route::resource('kelompok', KelompokController::class);
+
+        Route::get('/angsuran/{pencairan_id}', [AngsuranController::class, 'index'])
+    ->name('angsuran.index');
+Route::get('/angsuran/{id}/edit', [AngsuranController::class, 'edit'])
+    ->name('angsuran.edit');
+
+Route::put('/angsuran/{id}', [AngsuranController::class, 'update'])
+    ->name('angsuran.update');
+
+    Route::post('/angsuran/{pencairan_id}/generate', [AngsuranController::class, 'generate'])
+    ->name('angsuran.generate');
+
+    Route::post('/angsuran/bayar/{id}', [AngsuranController::class, 'bayar'])
+    ->name('angsuran.bayar');
+
+    Route::get('/angsuran/{pencairan_id}', [AngsuranController::class, 'index'])
+    ->name('angsuran.index');
+
+Route::post('/angsuran/{pencairan_id}/generate', [AngsuranController::class, 'generate'])
+    ->name('angsuran.generate');
+
+Route::post('/angsuran/bayar/{id}', [AngsuranController::class, 'bayar'])
+    ->name('angsuran.bayar');
+    });

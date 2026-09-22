@@ -2,46 +2,120 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    // Menampilkan profil user yang sedang login
-    public function profile()
+    public function index()
     {
-        $user = Auth::user();
-        return view('user.profile', compact('user'));
+        $users = User::latest()->paginate(10);
+
+        return view('admin.index', compact('users'));
     }
 
-    // Update profil user
-    public function updateProfile(Request $request)
-    {
-        $user = Auth::user();
 
+    public function create()
+    {
+        return view('admin.create');
+    }
+
+
+    public function store(Request $request)
+    {
         $request->validate([
-            'nama' => 'required|string|max:255',
-            'email' => 'required|email',
-            'alamat' => 'nullable|string',
-            'no_hp' => 'nullable|string|max:15',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email',
+            'role' => ['required', Rule::in(['admin', 'karyawan'])],
+            'password' => 'required|min:6|confirmed',
+        ], [
+            'name.required' => 'Nama wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.unique' => 'Email sudah digunakan.',
+            'role.required' => 'Role wajib dipilih.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 6 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
         ]);
 
-        $user->update($request->only('nama', 'email', 'alamat', 'no_hp'));
+        User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'role' => $request->role,
+            'password' => Hash::make($request->password),
+        ]);
 
-        return redirect()->back()->with('success', 'Profil berhasil diperbarui!');
+        return redirect()
+            ->route('admin.user.index')
+            ->with('success', 'User berhasil ditambahkan.');
     }
 
-    // Menampilkan riwayat pesanan user
-    public function orderHistory()
+
+    public function edit(User $user)
     {
-        $pesanan = Auth::user()->orders()->latest()->get();
-        return view('user.riwayat', compact('pesanan'));
+        return view('user.edit', compact('user'));
     }
 
-    // Menampilkan detail pesanan tertentu
-    public function orderDetail($id)
+
+    public function update(Request $request, User $user)
     {
-        $pesanan = Auth::user()->orders()->findOrFail($id);
-        return view('user.detail_pesanan', compact('pesanan'));
+        $request->validate([
+            'name' => 'required|string|max:255',
+
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+
+            'role' => [
+                'required',
+                Rule::in(['admin', 'karyawan']),
+            ],
+
+            'password' => 'nullable|min:6|confirmed',
+        ], [
+            'name.required' => 'Nama wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.unique' => 'Email sudah digunakan.',
+            'role.required' => 'Role wajib dipilih.',
+            'password.min' => 'Password minimal 6 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak sesuai.',
+        ]);
+
+        $user->name = $request->name;
+        $user->email = $request->email;
+        $user->role = $request->role;
+
+        // Password hanya diubah kalau diisi
+        if ($request->filled('password')) {
+            $user->password = Hash::make($request->password);
+        }
+
+        $user->save();
+
+        return redirect()
+            ->route('admin.user.index')
+            ->with('success', 'User berhasil diperbarui.');
+    }
+
+
+    public function destroy(User $user)
+    {
+        // Mencegah admin menghapus akun sendiri
+        if ($user->id === auth()->id()) {
+            return redirect()
+                ->route('admin.user.index')
+                ->with('error', 'Akun yang sedang digunakan tidak dapat dihapus.');
+        }
+
+        $user->delete();
+
+        return redirect()
+            ->route('admin.user.index')
+            ->with('success', 'User berhasil dihapus.');
     }
 }

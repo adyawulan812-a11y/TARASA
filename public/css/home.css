@@ -1,0 +1,42 @@
+/* ========================================
+   Home Sweetella CSS - Cute Version
+======================================== */
+
+/* Font & Body */
+body {
+    font-family: 'Poppins', sans-serif;
+    background-color: #fff8fb; /* very light pink */
+    color: #3a3a3a;
+    margin: 0;
+}
+
+/* ================= Hero Section ================= */
+.hero {
+    background: linear-gradient(135deg, #ffd6e0, #ffb3c6);
+    text-align: center;
+    padding: 100px 20px;
+    border-bottom-left-radius: 50px;
+    border-bottom-right-radius: 50px;
+    box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+}
+
+.hero h1 {
+    font-size: 3rem;
+    color: #ff4b79;
+    margin-bottom: 15px;
+    letter-spacing: 1px;
+}
+
+.hero p {
+    font-size: 1.2rem;
+    color: #4a4a4a;
+    margin-bottom: 25px;
+}
+
+.btn-primary {
+    background-color: #ff6b81;
+    color: white;
+    padding: 14px 36px;
+    border-radius: 50px;
+    text-decoration: none;
+}

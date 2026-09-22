@@ -2,62 +2,94 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // Menampilkan halaman register
-    public function showRegisterForm()
+    public function showLogin()
     {
-        return view('v_auth.register');
-    }
-
-    // Menyimpan data pendaftaran
-    public function register(Request $request)
-    {
-        // Validasi input
-        $request->validate([
-            'name' => 'required',
-            'email' => 'required|email|unique:users',
-            'password' => 'required|min:6|confirmed', // gunakan konfirmasi password
-        ]);
-
-        // Simpan user baru
-        User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ]);
-
-        // Setelah daftar berhasil, arahkan ke login
-        return redirect()->route('login')->with('success', 'Berhasil daftar! Silakan login 💖');
-    }
-
-    // Menampilkan halaman login
-    public function showLoginForm()
-    {
-        return view('v_auth.login');
-    }
-
-    // Proses login
-    public function login(Request $request)
-    {
-        $credentials = $request->only('email', 'password');
-
-        if (Auth::attempt($credentials)) {
-            return redirect()->intended('/home');
+        if (Auth::check()) {
+            return redirect()->route('admin.dashboard');
         }
 
-        return back()->withErrors(['email' => 'Email atau password salah!']);
+        return view('auth.login');
     }
 
-    // Logout
-    public function logout()
+    public function login(Request $request)
+    {
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
+
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $request->session()->regenerate();
+
+            return redirect()
+                ->intended(route('admin.dashboard'))
+                ->with('success', 'Selamat datang di TARASA.');
+        }
+
+        return back()
+            ->withErrors([
+                'email' => 'Email atau password salah.',
+            ])
+            ->onlyInput('email');
+    }
+
+    public function logout(Request $request)
     {
         Auth::logout();
-        return redirect()->route('login');
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()
+            ->route('login')
+            ->with('success', 'Anda berhasil logout.');
     }
+
+    public function showForgotPassword()
+{
+    return view('auth.forgot-password');
+}
+
+
+public function updateForgotPassword(Request $request)
+{
+    $request->validate([
+        'email' => ['required', 'email'],
+        'password' => ['required', 'min:8', 'confirmed'],
+    ], [
+        'email.required' => 'Email wajib diisi.',
+        'email.email' => 'Format email tidak valid.',
+        'password.required' => 'Password baru wajib diisi.',
+        'password.min' => 'Password minimal 8 karakter.',
+        'password.confirmed' => 'Konfirmasi password tidak cocok.',
+    ]);
+
+    $user = User::where('email', $request->email)->first();
+
+    if (!$user) {
+        return back()
+            ->withInput($request->only('email'))
+            ->withErrors([
+                'email' => 'Email tersebut tidak terdaftar.'
+            ]);
+    }
+
+    $user->update([
+        'password' => Hash::make($request->password),
+    ]);
+
+    return redirect()
+        ->route('login')
+        ->with(
+            'success',
+            'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.'
+        );
+}
 }

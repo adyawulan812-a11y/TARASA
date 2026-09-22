@@ -6,8 +6,16 @@
         "build": "vite build"
     },
     "devDependencies": {
+        "@vitejs/plugin-react": "^5.1.0",
         "axios": "^1.6.4",
         "laravel-vite-plugin": "^1.0.0",
         "vite": "^5.0.0"
+    },
+    "dependencies": {
+        "bootstrap": "^5.3.8",
+        "react": "^19.2.0",
+        "react-dom": "^19.2.0",
+        "react-icons": "^5.5.0",
+        "reactstrap": "^9.2.3"
     }
 }
