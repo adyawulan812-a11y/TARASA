@@ -11,13 +11,11 @@
         <div class="row">
 
             <div class="col-12 col-md-6 order-md-1 order-last">
-
                 <h3>Edit Data Nasabah</h3>
 
                 <p class="text-subtitle text-muted">
                     Perbarui informasi data nasabah TARASA
                 </p>
-
             </div>
 
             <div class="col-12 col-md-6 order-md-2 order-first">
@@ -59,12 +57,10 @@
         <div class="card">
 
             <div class="card-header">
-
-                <h4 class="card-title">
+                <h4 class="card-title mb-0">
                     <i class="bi bi-pencil-square me-2"></i>
                     Form Edit Nasabah
                 </h4>
-
             </div>
 
 
@@ -83,9 +79,7 @@
                         <ul class="mb-0">
 
                             @foreach ($errors->all() as $error)
-
                                 <li>{{ $error }}</li>
-
                             @endforeach
 
                         </ul>
@@ -103,7 +97,6 @@
 
 
                     <div class="row">
-
 
                         {{-- NO NASABAH --}}
                         <div class="col-md-6 mb-3">
@@ -123,11 +116,9 @@
                             >
 
                             @error('no_nasabah')
-
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
-
                             @enderror
 
                         </div>
@@ -145,18 +136,16 @@
                                 type="text"
                                 id="nik"
                                 name="nik"
+                                maxlength="16"
                                 class="form-control @error('nik') is-invalid @enderror"
                                 value="{{ old('nik', $nasabah->nik) }}"
-                                maxlength="16"
                                 required
                             >
 
                             @error('nik')
-
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
-
                             @enderror
 
                         </div>
@@ -180,72 +169,130 @@
                             >
 
                             @error('nama')
-
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
-
                             @enderror
 
                         </div>
 
-                    {{-- JENIS KELAMIN --}}
-                    <div class="col-md-6 mb-3">
 
-                        <label>Jenis Kelamin</label>
+                        {{-- JENIS KELAMIN --}}
+                        <!-- <div class="col-md-6 mb-3">
 
-                        <select name="jenis_kelamin"
-                                class="form-select"
-                                required>
+                            <label for="jenis_kelamin" class="form-label">
+                                Jenis Kelamin
+                                <span class="text-danger">*</span>
+                            </label>
 
-                            <option value="">
-                                Pilih
-                            </option>
+                            <select
+                                id="jenis_kelamin"
+                                name="jenis_kelamin"
+                                class="form-select @error('jenis_kelamin') is-invalid @enderror"
+                                required
+                            >
 
-                            <option value="L"
-                                {{ old('jenis_kelamin') == 'L' ? 'selected' : '' }}>
-                                Laki-laki
-                            </option>
+                                <option value="">
+                                    -- Pilih Jenis Kelamin --
+                                </option>
 
-                            <option value="P"
-                                {{ old('jenis_kelamin') == 'P' ? 'selected' : '' }}>
-                                Perempuan
-                            </option>
+                                <option value="L"
+                                    {{ old('jenis_kelamin', $nasabah->jenis_kelamin) == 'L' ? 'selected' : '' }}>
+                                    Laki-laki
+                                </option>
 
-                        </select>
+                                <option value="P"
+                                    {{ old('jenis_kelamin', $nasabah->jenis_kelamin) == 'P' ? 'selected' : '' }}>
+                                    Perempuan
+                                </option>
 
-                        @error('jenis_kelamin')
-                            <small class="text-danger">
-                                {{ $message }}
-                            </small>
-                        @enderror
+                            </select>
 
-                    </div>
+                            @error('jenis_kelamin')
+                                <div class="invalid-feedback">
+                                    {{ $message }}
+                                </div>
+                            @enderror
 
-                        {{-- NAMA KETUA --}}
-                        <div class="col-md-6 mb-3">
+                        </div> -->
 
-                            <label for="nama_ketua" class="form-label">
-                                Nama Ketua
+
+                        {{-- TEMPAT LAHIR --}}
+                        <!-- <div class="col-md-6 mb-3">
+
+                            <label for="tempat_lahir" class="form-label">
+                                Tempat Lahir
                             </label>
 
                             <input
                                 type="text"
-                                id="nama_ketua"
-                                name="nama_ketua"
-                                class="form-control @error('nama_ketua') is-invalid @enderror"
-                                value="{{ old('nama_ketua', $nasabah->nama_ketua) }}"
+                                id="tempat_lahir"
+                                name="tempat_lahir"
+                                class="form-control @error('tempat_lahir') is-invalid @enderror"
+                                value="{{ old('tempat_lahir', $nasabah->tempat_lahir) }}"
+                                placeholder="Masukkan tempat lahir"
                             >
 
-                            @error('nama_ketua')
-
+                            @error('tempat_lahir')
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
+                            @enderror
 
+                        </div> -->
+
+
+                        {{-- TANGGAL PENCAIRAN --}}
+                        <div class="col-md-6 mb-3">
+
+                            <label for="tanggal_pencairan" class="form-label">
+                                Tanggal Pencairan
+                            </label>
+
+                            <input
+                                type="date"
+                                id="tanggal_pencairan"
+                                name="tanggal_pencairan"
+                                class="form-control @error('tanggal_pencairan') is-invalid @enderror"
+                                value="{{ old('tanggal_pencairan', $nasabah->tanggal_pencairan) }}"
+                            >
+
+                            @error('tanggal_pencairan')
+                                <div class="invalid-feedback">
+                                    {{ $message }}
+                                </div>
                             @enderror
 
                         </div>
+
+                        {{-- JUMLAH PENGAJUAN --}}
+                        <div class="col-md-6 mb-3">
+
+                            <label for="jumlah_pengajuan" class="form-label">
+                                Jumlah Pengajuan
+                                <span class="text-danger">*</span>
+                            </label>
+
+                            <input
+                                type="number"
+                                id="jumlah_pengajuan"
+                                name="jumlah_pengajuan"
+                                class="form-control @error('jumlah_pengajuan') is-invalid @enderror"
+                                value="{{ old('jumlah_pengajuan', $nasabah->jumlah_pengajuan) }}"
+                                placeholder="Masukkan jumlah pengajuan"
+                                required
+                            >
+
+                            @error('jumlah_pengajuan')
+                                <div class="invalid-feedback">
+                                    {{ $message }}
+                                </div>
+                            @enderror
+
+                        </div>
+
+                        {{-- NAMA KETUA --}}
+                    
 
 
                         {{-- AHLI WARIS --}}
@@ -261,14 +308,13 @@
                                 name="ahli_waris"
                                 class="form-control @error('ahli_waris') is-invalid @enderror"
                                 value="{{ old('ahli_waris', $nasabah->ahli_waris) }}"
+                                placeholder="Masukkan nama ahli waris"
                             >
 
                             @error('ahli_waris')
-
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
-
                             @enderror
 
                         </div>
@@ -290,11 +336,9 @@
                             >{{ old('alamat', $nasabah->alamat) }}</textarea>
 
                             @error('alamat')
-
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
-
                             @enderror
 
                         </div>
@@ -313,17 +357,42 @@
                                 name="desa"
                                 class="form-control @error('desa') is-invalid @enderror"
                                 value="{{ old('desa', $nasabah->desa) }}"
+                                placeholder="Masukkan desa"
                             >
 
                             @error('desa')
-
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
-
                             @enderror
 
                         </div>
+
+
+                        {{-- PEKERJAAN --}}
+                        <div class="col-md-6 mb-3">
+
+                            <label for="pekerjaan" class="form-label">
+                                Pekerjaan
+                            </label>
+
+                            <input
+                                type="text"
+                                id="pekerjaan"
+                                name="pekerjaan"
+                                class="form-control @error('pekerjaan') is-invalid @enderror"
+                                value="{{ old('pekerjaan', $nasabah->pekerjaan) }}"
+                                placeholder="Masukkan pekerjaan"
+                            >
+
+                            @error('pekerjaan')
+                                <div class="invalid-feedback">
+                                    {{ $message }}
+                                </div>
+                            @enderror
+
+                        </div>
+
 
                         {{-- KELOMPOK --}}
                         <div class="col-md-6 mb-3">
@@ -349,6 +418,9 @@
                                         {{ old('kelompok_id', $nasabah->kelompok_id) == $item->id ? 'selected' : '' }}
                                     >
                                         {{ $item->nama_kelompok }}
+                                        @if($item->desa)
+                                            - {{ $item->desa }}
+                                        @endif
                                     </option>
 
                                 @endforeach
@@ -365,7 +437,7 @@
 
 
                         {{-- STATUS --}}
-                        <div class="col-md-6 mb-3">
+                        <!-- <div class="col-md-6 mb-3">
 
                             <label for="status" class="form-label">
                                 Status
@@ -392,14 +464,12 @@
                             </select>
 
                             @error('status')
-
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
-
                             @enderror
 
-                        </div>
+                        </div> -->
 
 
                         {{-- KETERANGAN --}}
@@ -418,11 +488,9 @@
                             >{{ old('keterangan', $nasabah->keterangan) }}</textarea>
 
                             @error('keterangan')
-
                                 <div class="invalid-feedback">
                                     {{ $message }}
                                 </div>
-
                             @enderror
 
                         </div>
@@ -437,21 +505,16 @@
                             href="{{ route('admin.nasabah.index') }}"
                             class="btn btn-secondary"
                         >
-
                             <i class="bi bi-arrow-left me-1"></i>
                             Batal
-
                         </a>
-
 
                         <button
                             type="submit"
                             class="btn btn-primary"
                         >
-
                             <i class="bi bi-save me-1"></i>
                             Simpan Perubahan
-
                         </button>
 
                     </div>

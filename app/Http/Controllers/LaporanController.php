@@ -2,185 +2,163 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Nasabah;
-use App\Models\Pengajuan;
-use App\Models\Pencairan;
-use App\Models\Pengembalian;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use App\Models\Nasabah;
+use App\Models\Kelompok;
 
 class LaporanController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * HALAMAN UTAMA LAPORAN
+     */
+    public function index()
     {
-        $tahun = $request->tahun;
-
+        // DATA NASABAH BESERTA RIWAYAT PENGAJUAN
         $nasabah = Nasabah::with([
-            'pengajuan' => function ($query) use ($tahun) {
-
-                if ($tahun) {
-                    $query->whereYear('tanggal_pengajuan', $tahun);
+                'kelompok',
+                'riwayatPengajuan' => function ($query) {
+                    $query->orderBy('tanggal_pencairan', 'desc');
                 }
+            ])
+            ->orderBy('id', 'asc')
+            ->paginate(25, ['*'], 'nasabah_page')
+            ->withQueryString();
 
-                $query->with([
-                    'pencairan.pengembalian'
-                ]);
-            }
-        ])
-        ->when($tahun, function ($query) use ($tahun) {
+        // DATA KELOMPOK BESERTA ANGGOTA DAN RIWAYAT PENGAJUAN
+        $kelompok = Kelompok::with([
+                'nasabah.riwayatPengajuan'
+            ])
+            ->withCount('nasabah')
+            ->orderBy('nama_kelompok')
+            ->paginate(10, ['*'], 'kelompok_page')
+            ->withQueryString();
 
-            $query->whereHas('pengajuan', function ($q) use ($tahun) {
-                $q->whereYear('tanggal_pengajuan', $tahun);
+        // TOTAL DATA
+        $totalNasabah = Nasabah::count();
+        $totalKelompok = Kelompok::count();
+
+        // TOTAL SELURUH DANA PENGAJUAN
+        $totalDanaDiajukan = DB::table('riwayat_pengajuan')
+            ->sum('nominal_pengajuan');
+
+        // TAHUN YANG TERSEDIA BERDASARKAN TANGGAL PENCAIRAN
+        $tahunTersedia = DB::table('riwayat_pengajuan')
+            ->whereNotNull('tanggal_pencairan')
+            ->selectRaw('YEAR(tanggal_pencairan) AS tahun')
+            ->distinct()
+            ->orderByDesc('tahun')
+            ->pluck('tahun')
+            ->map(function ($tahun) {
+                return (int) $tahun;
             });
-
-        })
-        ->orderBy('nama')
-        ->get();
-
-
-        $totalNasabah = $nasabah->count();
-
-
-        $totalPengajuan = $nasabah->sum(function ($item) {
-            return $item->pengajuan->sum('jumlah_pengajuan');
-        });
-
-
-        $totalPencairan = $nasabah->sum(function ($item) {
-
-            return $item->pengajuan->sum(function ($pengajuan) {
-
-                return $pengajuan->pencairan?->jumlah_pencairan ?? 0;
-
-            });
-
-        });
-
-
-        $totalPengembalian = $nasabah->sum(function ($item) {
-
-            return $item->pengajuan->sum(function ($pengajuan) {
-
-                if (!$pengajuan->pencairan) {
-                    return 0;
-                }
-
-                return $pengajuan->pencairan
-                    ->pengembalian
-                    ->sum('jumlah_bayar');
-
-            });
-
-        });
-
-
-        $totalSisa = $totalPencairan - $totalPengembalian;
-
 
         return view('laporan.index', compact(
             'nasabah',
-            'tahun',
+            'kelompok',
             'totalNasabah',
-            'totalPengajuan',
-            'totalPencairan',
-            'totalPengembalian',
-            'totalSisa'
+            'totalKelompok',
+            'totalDanaDiajukan',
+            'tahunTersedia'
         ));
     }
 
-
-    public function show(Request $request, Nasabah $nasabah)
+    /**
+     * DETAIL NASABAH
+     */
+    public function show(Nasabah $nasabah)
     {
-        $tahun = $request->tahun;
-
         $nasabah->load([
-            'pengajuan' => function ($query) use ($tahun) {
-
-                if ($tahun) {
-                    $query->whereYear('tanggal_pengajuan', $tahun);
-                }
-
-                $query->with([
-                    'pencairan.pengembalian'
-                ]);
+            'kelompok',
+            'riwayatPengajuan' => function ($query) {
+                $query->orderBy('tanggal_pencairan', 'desc');
             }
         ]);
 
-
-        return view('laporan.show', compact(
-            'nasabah',
-            'tahun'
-        ));
+        return view('laporan.show', compact('nasabah'));
     }
 
-
+    /**
+     * CETAK LAPORAN BERDASARKAN TAHUN PENCAIRAN
+     */
     public function print(Request $request)
     {
-        $tahun = $request->tahun;
+        // VALIDASI TAHUN
+        $request->validate([
+            'tahun' => [
+                'required',
+                'integer',
+                'min:1900',
+                'max:2100',
+            ],
+        ]);
 
+        $tahun = (int) $request->tahun;
+
+        // AMBIL NASABAH YANG MEMILIKI RIWAYAT PENCAIRAN PADA TAHUN TERPILIH
         $nasabah = Nasabah::with([
-            'pengajuan' => function ($query) use ($tahun) {
-
-                if ($tahun) {
-                    $query->whereYear('tanggal_pengajuan', $tahun);
+                'kelompok:id,nama_kelompok',
+                'riwayatPengajuan' => function ($query) use ($tahun) {
+                    $query->whereYear('tanggal_pencairan', $tahun)
+                        ->orderBy('tanggal_pencairan', 'asc');
                 }
+            ])
+            ->whereHas('riwayatPengajuan', function ($query) use ($tahun) {
+                $query->whereNotNull('tanggal_pencairan')
+                    ->whereYear('tanggal_pencairan', $tahun);
+            })
+            ->orderBy('id', 'asc')
+            ->get();
 
-                $query->with([
-                    'pencairan.pengembalian'
-                ]);
-            }
-        ])
-        ->when($tahun, function ($query) use ($tahun) {
+        // AMBIL ID KELOMPOK DARI NASABAH YANG MEMILIKI RIWAYAT
+        $kelompokIds = $nasabah
+            ->pluck('kelompok_id')
+            ->filter()
+            ->unique()
+            ->values();
 
-            $query->whereHas('pengajuan', function ($q) use ($tahun) {
-                $q->whereYear('tanggal_pengajuan', $tahun);
-            });
+        // DATA KELOMPOK BESERTA ANGGOTA DAN RIWAYAT TAHUN TERPILIH
+        $kelompok = Kelompok::whereIn('id', $kelompokIds)
+            ->with([
+                'nasabah' => function ($query) use ($tahun) {
+                    $query->whereHas('riwayatPengajuan', function ($riwayat) use ($tahun) {
+                        $riwayat->whereNotNull('tanggal_pencairan')
+                            ->whereYear('tanggal_pencairan', $tahun);
+                    })
+                    ->with([
+                        'riwayatPengajuan' => function ($riwayat) use ($tahun) {
+                            $riwayat->whereNotNull('tanggal_pencairan')
+                                ->whereYear('tanggal_pencairan', $tahun)
+                                ->orderBy('tanggal_pencairan', 'asc');
+                        }
+                    ]);
+                }
+            ])
+            ->select([
+                'id',
+                'nama_kelompok',
+                'desa',
+            ])
+            ->orderBy('nama_kelompok', 'asc')
+            ->get();
 
-        })
-        ->orderBy('nama')
-        ->get();
-
-
+        // STATISTIK LAPORAN BERDASARKAN TAHUN
         $totalNasabah = $nasabah->count();
+        $totalKelompok = $kelompok->count();
 
-        $totalPengajuan = $nasabah->sum(function ($item) {
-            return $item->pengajuan->sum('jumlah_pengajuan');
-        });
-
-        $totalPencairan = $nasabah->sum(function ($item) {
-
-            return $item->pengajuan->sum(function ($pengajuan) {
-                return $pengajuan->pencairan?->jumlah_pencairan ?? 0;
-            });
-
-        });
-
-        $totalPengembalian = $nasabah->sum(function ($item) {
-
-            return $item->pengajuan->sum(function ($pengajuan) {
-
-                if (!$pengajuan->pencairan) {
-                    return 0;
-                }
-
-                return $pengajuan->pencairan
-                    ->pengembalian
-                    ->sum('jumlah_bayar');
-
-            });
-
-        });
-
-        $totalSisa = $totalPencairan - $totalPengembalian;
-
+        // TOTAL DANA PENGAJUAN BERDASARKAN TAHUN TERPILIH
+        $totalDanaDiajukan = DB::table('riwayat_pengajuan')
+            ->whereNotNull('tanggal_pencairan')
+            ->whereYear('tanggal_pencairan', $tahun)
+            ->sum('nominal_pengajuan');
 
         return view('laporan.print', compact(
             'nasabah',
-            'tahun',
+            'kelompok',
             'totalNasabah',
-            'totalPengajuan',
-            'totalPencairan',
-            'totalPengembalian',
-            'totalSisa'
+            'totalKelompok',
+            'totalDanaDiajukan',
+            'tahun'
         ));
     }
 }

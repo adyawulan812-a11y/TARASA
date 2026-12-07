@@ -4,178 +4,322 @@
 
 @section('content')
 
-<div class="page-heading">
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-    <h3>Tambah User</h3>
+    :root {
+        --nz-primary: #1A5FB8;
+        --nz-primary-dk: #124a94;
+        --nz-primary-soft: #e3edfa;
+        --nz-ink: #1a2c42;
+        --nz-text: #34465c;
+        --nz-muted: #5f6f82;
+        --nz-line: #e2e8f0;
+        --nz-mist: #f2f5fa;
+    }
 
-    <p class="text-subtitle text-muted">
-        Tambahkan akun pengguna baru
-    </p>
+    .user-form-page {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        color: var(--nz-text);
+    }
 
-</div>
+    /* ===== Panel judul ===== */
+    .user-form-page .page-heading {
+        margin-bottom: 1.5rem;
+        padding: 20px 26px;
+        background: #eef4fd;
+        border: 1px solid #d9e6f8;
+        border-radius: 16px;
+        box-shadow: inset 6px 0 0 var(--nz-primary);
+    }
 
-<div class="page-content">
+    .user-form-page .page-heading h3 {
+        margin-bottom: 4px;
+        font-size: 27px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--nz-ink);
+    }
 
-    <div class="card">
+    .user-form-page .page-heading .text-subtitle {
+        margin-bottom: 0;
+        font-size: 14px;
+        color: var(--nz-muted) !important;
+    }
 
-        <div class="card-header">
+    /* ===== Kartu ===== */
+    .user-form-page .card {
+        max-width: 760px;
+        border: 1px solid var(--nz-line);
+        border-top: 4px solid var(--nz-primary);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 2px 12px rgba(26, 95, 184, 0.06);
+        overflow: hidden;
+    }
 
-            <h4 class="card-title">
-                Form Tambah User
-            </h4>
+    .user-form-page .card-header {
+        background: #fff;
+        border-bottom: 1px solid var(--nz-line);
+        padding: 20px 26px;
+    }
 
-        </div>
+    .user-form-page .card-title {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--nz-ink);
+    }
 
+    .user-form-page .card-title::before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 10px;
+        border-radius: 50%;
+        background: var(--nz-primary);
+        box-shadow: 0 0 0 4px var(--nz-primary-soft);
+    }
 
-        <div class="card-body">
+    .user-form-page .card-body {
+        padding: 26px;
+    }
 
-            <form action="{{ route('admin.user.store') }}"
-                  method="POST">
+    /* ===== Form ===== */
+    .user-form-page .form-label {
+        margin-bottom: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--nz-text);
+    }
 
-                @csrf
+    .user-form-page .form-control,
+    .user-form-page .form-select {
+        border: 1px solid #d3dcea;
+        border-radius: 10px;
+        padding: 0.62rem 0.9rem;
+        font-size: 14px;
+        color: var(--nz-ink);
+        background-color: #fff;
+    }
 
+    .user-form-page .form-control::placeholder {
+        color: #98a5b6;
+    }
 
-                {{-- NAMA --}}
-                <div class="mb-3">
+    .user-form-page .form-control:focus,
+    .user-form-page .form-select:focus {
+        border-color: var(--nz-primary);
+        box-shadow: 0 0 0 0.22rem rgba(26, 95, 184, 0.15);
+    }
 
-                    <label class="form-label">
-                        Nama
-                    </label>
+    .user-form-page .form-control.is-invalid,
+    .user-form-page .form-select.is-invalid {
+        border-color: #d9453a;
+    }
 
-                    <input type="text"
-                           name="name"
-                           class="form-control @error('name') is-invalid @enderror"
-                           value="{{ old('name') }}"
-                           placeholder="Masukkan nama user"
-                           required>
+    .user-form-page .form-control.is-invalid:focus,
+    .user-form-page .form-select.is-invalid:focus {
+        box-shadow: 0 0 0 0.22rem rgba(217, 69, 58, 0.15);
+    }
 
-                    @error('name')
-                        <div class="invalid-feedback">
-                            {{ $message }}
-                        </div>
-                    @enderror
+    .user-form-page .invalid-feedback {
+        font-size: 12.5px;
+        font-weight: 500;
+        color: #b4332b;
+    }
 
-                </div>
+    .user-form-page .form-actions {
+        padding-top: 20px;
+        border-top: 1px dashed var(--nz-line);
+    }
 
+    /* ===== Tombol ===== */
+    .user-form-page .btn {
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 0.58rem 1.15rem;
+        transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    }
 
-                {{-- EMAIL --}}
-                <div class="mb-3">
+    .user-form-page .btn:focus-visible {
+        box-shadow: 0 0 0 0.2rem rgba(26, 95, 184, 0.25);
+    }
 
-                    <label class="form-label">
-                        Email
-                    </label>
+    .user-form-page .btn-primary {
+        background: var(--nz-primary);
+        border-color: var(--nz-primary);
+        color: #fff;
+    }
 
-                    <input type="email"
-                           name="email"
-                           class="form-control @error('email') is-invalid @enderror"
-                           value="{{ old('email') }}"
-                           placeholder="Masukkan email"
-                           required>
+    .user-form-page .btn-primary:hover,
+    .user-form-page .btn-primary:focus,
+    .user-form-page .btn-primary:active {
+        background: var(--nz-primary-dk);
+        border-color: var(--nz-primary-dk);
+        color: #fff;
+    }
 
-                    @error('email')
-                        <div class="invalid-feedback">
-                            {{ $message }}
-                        </div>
-                    @enderror
+    .user-form-page .btn-secondary {
+        background: var(--nz-mist);
+        border-color: var(--nz-line);
+        color: var(--nz-text);
+    }
 
-                </div>
+    .user-form-page .btn-secondary:hover,
+    .user-form-page .btn-secondary:focus,
+    .user-form-page .btn-secondary:active {
+        background: #e6ecf5;
+        border-color: #d3dcea;
+        color: var(--nz-ink);
+    }
 
+    /* ===== Responsif ===== */
+    @media (max-width: 767px) {
+        .user-form-page .page-heading { padding: 16px 18px; }
+        .user-form-page .page-heading h3 { font-size: 22px; }
+        .user-form-page .card-header { padding: 16px 18px; }
+        .user-form-page .card-body { padding: 18px; }
+    }
 
-                {{-- ROLE --}}
-                <div class="mb-3">
+    @media (prefers-reduced-motion: reduce) {
+        .user-form-page .btn { transition: none; }
+    }
+</style>
 
-                    <label class="form-label">
-                        Role
-                    </label>
+<div class="user-form-page">
 
-                    <select name="role"
-                            class="form-select @error('role') is-invalid @enderror"
-                            required>
+    <div class="page-heading">
+        <h3>Tambah User</h3>
+        <p class="text-subtitle text-muted">
+            Tambahkan akun pengguna baru
+        </p>
+    </div>
 
-                        <option value="">
-                            -- Pilih Role --
-                        </option>
+    <div class="page-content">
 
-                        <option value="admin"
-                            {{ old('role') == 'admin' ? 'selected' : '' }}>
-                            Admin
-                        </option>
+        <div class="card">
 
-                        <option value="karyawan"
-                            {{ old('role') == 'karyawan' ? 'selected' : '' }}>
-                            Karyawan
-                        </option>
+            <div class="card-header">
+                <h4 class="card-title">Form Tambah User</h4>
+            </div>
 
-                    </select>
+            <div class="card-body">
 
-                    @error('role')
-                        <div class="invalid-feedback">
-                            {{ $message }}
-                        </div>
-                    @enderror
+                <form action="{{ route('admin.user.store') }}" method="POST">
 
-                </div>
+                    @csrf
 
+                    {{-- NAMA --}}
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nama</label>
 
-                {{-- PASSWORD --}}
-                <div class="mb-3">
+                        <input type="text"
+                               id="name"
+                               name="name"
+                               class="form-control @error('name') is-invalid @enderror"
+                               value="{{ old('name') }}"
+                               placeholder="Masukkan nama user"
+                               required>
 
-                    <label class="form-label">
-                        Password
-                    </label>
+                        @error('name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
-                    <input type="password"
-                           name="password"
-                           class="form-control @error('password') is-invalid @enderror"
-                           placeholder="Minimal 6 karakter"
-                           required>
+                    {{-- EMAIL --}}
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
 
-                    @error('password')
-                        <div class="invalid-feedback">
-                            {{ $message }}
-                        </div>
-                    @enderror
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               class="form-control @error('email') is-invalid @enderror"
+                               value="{{ old('email') }}"
+                               placeholder="Masukkan email"
+                               required>
 
-                </div>
+                        @error('email')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
+                    {{-- ROLE --}}
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Role</label>
 
-                {{-- KONFIRMASI PASSWORD --}}
-                <div class="mb-4">
+                        <select id="role"
+                                name="role"
+                                class="form-select @error('role') is-invalid @enderror"
+                                required>
 
-                    <label class="form-label">
-                        Konfirmasi Password
-                    </label>
+                            <option value="">-- Pilih Role --</option>
 
-                    <input type="password"
-                           name="password_confirmation"
-                           class="form-control"
-                           placeholder="Ulangi password"
-                           required>
+                            <option value="admin"
+                                {{ old('role') == 'admin' ? 'selected' : '' }}>
+                                Admin
+                            </option>
 
-                </div>
+                            <option value="karyawan"
+                                {{ old('role') == 'karyawan' ? 'selected' : '' }}>
+                                Karyawan
+                            </option>
 
+                        </select>
 
-                <div class="d-flex gap-2">
+                        @error('role')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
-                    <a href="{{ route('admin.user.index') }}"
-                       class="btn btn-secondary">
+                    {{-- PASSWORD --}}
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
 
-                        Kembali
+                        <input type="password"
+                               id="password"
+                               name="password"
+                               class="form-control @error('password') is-invalid @enderror"
+                               placeholder="Minimal 6 karakter"
+                               required>
 
-                    </a>
+                        @error('password')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
 
-                    <button type="submit"
-                            class="btn btn-primary">
+                    {{-- KONFIRMASI PASSWORD --}}
+                    <div class="mb-4">
+                        <label for="password_confirmation" class="form-label">
+                            Konfirmasi Password
+                        </label>
 
-                        <i class="bi bi-save me-1"></i>
+                        <input type="password"
+                               id="password_confirmation"
+                               name="password_confirmation"
+                               class="form-control"
+                               placeholder="Ulangi password"
+                               required>
+                    </div>
 
-                        Simpan User
+                    <div class="d-flex gap-2 form-actions">
 
-                    </button>
+                        <a href="{{ route('admin.user.index') }}" class="btn btn-secondary">
+                            Kembali
+                        </a>
 
-                </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save me-1"></i>
+                            Simpan User
+                        </button>
 
-            </form>
+                    </div>
+
+                </form>
+
+            </div>
 
         </div>
 

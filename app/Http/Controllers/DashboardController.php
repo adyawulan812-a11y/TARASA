@@ -2,107 +2,57 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Kelompok;
 use App\Models\Nasabah;
-use App\Models\Pengajuan;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        // TOTAL NASABAH
+        // STATISTIK NASABAH
         $totalNasabah = Nasabah::count();
 
-        // NASABAH AKTIF
-        $nasabahAktif = Nasabah::where('status', 'Aktif')->count();
+        // STATISTIK KELOMPOK
+        $totalKelompok = Kelompok::count();
 
-        // TOTAL PENGAJUAN
-        $totalPengajuan = Pengajuan::count();
+        // Rata-rata jumlah nasabah dalam setiap kelompok
+        $rataRataAnggota = $totalKelompok > 0
+            ? round($totalNasabah / $totalKelompok, 1)
+            : 0;
 
+        // JUMLAH NASABAH & PENGAJUAN PER KELOMPOK
+        $dataKelompok = Kelompok::withCount('nasabah')
+            ->withSum('nasabah', 'jumlah_pengajuan')
+            ->orderByDesc('nasabah_count')
+            ->get();
 
-        // ==============================
-        // PENGAJUAN TERBARU
-        // ==============================
+        $namaKelompok = $dataKelompok
+            ->pluck('nama_kelompok')
+            ->values();
 
-        $pengajuanTerbaru = Pengajuan::with('nasabah')
-            ->latest('tanggal_pengajuan')
+        $jumlahNasabahKelompok = $dataKelompok
+            ->pluck('nasabah_count')
+            ->values();
+
+        // KELOMPOK DENGAN NASABAH TERBANYAK
+        $kelompokTerbanyak = $dataKelompok->first();
+
+        // NASABAH TERBARU (TAHUN BERJALAN)
+        $nasabahTerbaru = Nasabah::with('kelompok')
+            ->whereYear('tanggal_pencairan', now()->year)
+            ->orderByDesc('tanggal_pencairan')
             ->take(5)
             ->get();
 
-
-        // ==============================
-        // GRAFIK PENGAJUAN PER BULAN
-        // ==============================
-
-        $dataBulanan = Pengajuan::select(
-                DB::raw('MONTH(tanggal_pengajuan) as bulan'),
-                DB::raw('COUNT(*) as total')
-            )
-            ->whereNotNull('tanggal_pengajuan')
-            ->whereYear(
-                'tanggal_pengajuan',
-                now()->year
-            )
-            ->groupBy(
-                DB::raw('MONTH(tanggal_pengajuan)')
-            )
-            ->orderBy(
-                DB::raw('MONTH(tanggal_pengajuan)')
-            )
-            ->pluck('total', 'bulan');
-
-
-        $namaBulan = [
-            1  => 'Januari',
-            2  => 'Februari',
-            3  => 'Maret',
-            4  => 'April',
-            5  => 'Mei',
-            6  => 'Juni',
-            7  => 'Juli',
-            8  => 'Agustus',
-            9  => 'September',
-            10 => 'Oktober',
-            11 => 'November',
-            12 => 'Desember',
-        ];
-
-
-        $bulanPengajuan = [];
-        $jumlahPengajuanBulan = [];
-
-
-        foreach ($namaBulan as $nomor => $nama) {
-
-            $bulanPengajuan[] = $nama;
-
-            $jumlahPengajuanBulan[] =
-                $dataBulanan[$nomor] ?? 0;
-
-        }
-
-
-        // ==============================
-        // GRAFIK STATUS PENGAJUAN
-        // ==============================
-
-        $statusPengajuan = Pengajuan::select(
-                'status',
-                DB::raw('COUNT(*) as total')
-            )
-            ->groupBy('status')
-            ->pluck('total', 'status');
-
-
+        // RETURN DASHBOARD
         return view('dashboard.index', compact(
             'totalNasabah',
-            'nasabahAktif',
-            'totalPengajuan',
-            'pengajuanTerbaru',
-            'bulanPengajuan',
-            'jumlahPengajuanBulan',
-            'statusPengajuan'
+            'totalKelompok',
+            'rataRataAnggota',
+            'namaKelompok',
+            'jumlahNasabahKelompok',
+            'kelompokTerbanyak',
+            'nasabahTerbaru'
         ));
     }
 }

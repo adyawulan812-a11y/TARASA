@@ -15,17 +15,15 @@ class Nasabah extends Model
         'no_nasabah',
         'nik',
         'nama',
-        'nama_ketua',
         'ahli_waris',
-        'tanggal_pencairan',
         'alamat',
         'desa',
         'no_hp',
         'pekerjaan',
-        'status',
         'keterangan',
         'kelompok_id',
         'jumlah_pengajuan',
+        'tanggal_pencairan',
     ];
 
     protected $casts = [
@@ -37,8 +35,11 @@ class Nasabah extends Model
         return $this->belongsTo(Kelompok::class, 'kelompok_id');
     }
 
-    public function pengajuan()
-    {
-        return $this->hasMany(Pengajuan::class, 'nasabah_id');
-    }
+    public function riwayatPengajuan()
+{
+    return $this->hasMany(
+        RiwayatPengajuan::class,
+        'nasabah_id'
+    );
+}
 }

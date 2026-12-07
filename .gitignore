@@ -17,3 +17,31 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+.env
+/vendor
+/node_modules
+*.sql
+*.sqlite
+*.db
+# Database
+*.sql
+*.sqlite
+*.db
+
+# Dokumen pribadi
+*.pdf
+*.docx
+*.jpg
+*.jpeg
+*.png
+*.jfif
+*.zip
+*.crdownload
+
+# Folder screenshot
+ss pict/
+
+# Laravel
+.env
+/vendor/
+/node_modules/

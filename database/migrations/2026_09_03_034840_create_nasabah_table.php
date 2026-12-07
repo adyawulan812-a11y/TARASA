@@ -20,7 +20,6 @@ return new class extends Migration
             $table->string('desa')->nullable();
             $table->string('no_hp')->nullable();
             $table->string('pekerjaan')->nullable();
-            $table->enum('status', ['Aktif', 'Tidak Aktif'])->default('Aktif');
             $table->text('keterangan')->nullable();
             $table->timestamps();
         });

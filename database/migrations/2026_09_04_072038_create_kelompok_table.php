@@ -13,7 +13,6 @@ return new class extends Migration
 
             $table->string('nama_kelompok', 100);
             $table->string('desa', 100);
-            $table->string('ketua', 100)->nullable();
             $table->integer('jumlah_anggota')->default(0);
 
             $table->timestamps();

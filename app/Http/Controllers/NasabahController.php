@@ -1,26 +1,43 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Imports\NasabahImport;
 use App\Imports\JumlahPengajuanImport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Models\Kelompok;
 use App\Models\Nasabah;
 use Illuminate\Http\Request;
+use App\Models\RiwayatPengajuan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class NasabahController extends Controller
 {
- public function index(Request $request)
+    public function index(Request $request)
 {
-   $query = Nasabah::with([
-    'kelompok',
-    'pengajuan.pencairan',
-    // 'pencairanTerakhir'   // ← tambahin ini
-])->withCount('pengajuan');
+    $query = Nasabah::with([
+        'kelompok',
+        'riwayatPengajuan' => function ($q) {
+            $q->orderByDesc('tanggal_pencairan');
+        }
+    ])->select([
+        'id',
+        'no_nasabah',
+        'nik',
+        'nama',
+        'pekerjaan',
+        'ahli_waris',
+        'alamat',
+        'desa',
+        'kelompok_id',
+        'tanggal_pencairan',
+        'jumlah_pengajuan',
+    ]);
 
+    // SEARCH
     if ($request->filled('search')) {
-        $search = $request->search;
+        $search = trim($request->search);
 
         $query->where(function ($q) use ($search) {
             $q->where('nama', 'like', "%{$search}%")
@@ -29,75 +46,94 @@ class NasabahController extends Controller
         });
     }
 
-    if ($request->filled('status')) {
-        $query->where('status', $request->status);
-    }
-
+    // FILTER DESA
     if ($request->filled('desa')) {
         $query->where('desa', $request->desa);
     }
 
+    // PAGINATION
     $nasabah = $query
         ->orderBy('id', 'asc')
-        ->get();
+        ->paginate(25)
+        ->withQueryString();
 
-    $desa = Nasabah::whereNotNull('desa')
+    // DAFTAR DESA
+    $desa = Nasabah::query()
+        ->whereNotNull('desa')
+        ->where('desa', '!=', '')
         ->distinct()
         ->orderBy('desa')
         ->pluck('desa');
 
-    return view('nasabah.index', compact(
-        'nasabah',
-        'desa'
-    ));
+    return view('nasabah.index', compact('nasabah', 'desa'));
 }
-    public function create()
-{
-    $kelompok = Kelompok::orderBy('nama_kelompok')->get();
 
-    return view('nasabah.create', compact('kelompok'));
-}
+    public function create()
+    {
+        $kelompok = Kelompok::orderBy('nama_kelompok')->get();
+
+        return view('nasabah.create', compact('kelompok'));
+    }
 
     public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'no_nasabah' => 'required|string|max:50|unique:nasabah,no_nasabah',
-            'nik' => 'required|string|max:30|unique:nasabah,nik',
-            'nama' => 'required|string|max:255',
-            'nama_ketua' => 'required|string|max:255',
-            'ahli_waris' => 'required|string|max:255',
-            'tanggal_pengajuan' => 'required|date',
-            'alamat' => 'nullable|string',
-            'desa' => 'nullable|string|max:100',
-            'pekerjaan' => 'nullable|string|max:100',
-            'status' => 'required|in:Aktif,Tidak Aktif',
-            'keterangan' => 'nullable|string',
-            'kelompok_id' => 'nullable|exists:kelompok,id',
-           'jumlah_pengajuan' => 'required|numeric|min:0',
-        ]);    
+{
+    $validated = $request->validate([
+        'no_nasabah' => 'required|string|max:50|unique:nasabah,no_nasabah',
+        'nik' => 'required|digits:16|unique:nasabah,nik',
+        'nama' => 'required|string|max:255',
+        'ahli_waris' => 'nullable|string|max:255',
+        'alamat' => 'nullable|string',
+        'desa' => 'nullable|string|max:100',
+        'pekerjaan' => 'nullable|string|max:100',
+        'kelompok_id' => 'nullable|exists:kelompok,id',
 
-        Nasabah::create($validated);
+        // Data riwayat pengajuan
+        'nominal_pengajuan' => 'nullable|numeric|min:0',
+        'tanggal_pencairan' => 'required_with:nominal_pengajuan|nullable|date',
+    ]);
 
-        return redirect()
-            ->route('admin.nasabah.index')
-            ->with('success', 'Data nasabah berhasil ditambahkan.');
-    }
+    DB::transaction(function () use ($validated) {
+
+        // Pisahkan data nasabah dan data riwayat
+        $dataNasabah = collect($validated)
+            ->except([
+                'nominal_pengajuan',
+                'tanggal_pencairan',
+            ])
+            ->toArray();
+
+        // Simpan identitas nasabah
+        $nasabah = Nasabah::create($dataNasabah);
+
+        // Simpan riwayat jika nominal pengajuan diisi
+        if (!empty($validated['nominal_pengajuan'])) {
+
+            RiwayatPengajuan::create([
+                'nasabah_id' => $nasabah->id,
+                'nominal_pengajuan' => $validated['nominal_pengajuan'],
+                'tanggal_pencairan' => $validated['tanggal_pencairan'],
+            ]);
+        }
+    });
+
+    return redirect()
+        ->route('admin.nasabah.index')
+        ->with('success', 'Data nasabah dan riwayat pengajuan berhasil ditambahkan.');
+}
 
     public function show(Nasabah $nasabah)
     {
-        $nasabah->load(
-            'pengajuan.pencairan.pengembalian'
-        );
+        $nasabah->load('kelompok');
 
         return view('nasabah.show', compact('nasabah'));
     }
 
-   public function edit(Nasabah $nasabah)
-{
-    $kelompok = Kelompok::orderBy('nama_kelompok')->get();
+    public function edit(Nasabah $nasabah)
+    {
+        $kelompok = Kelompok::orderBy('nama_kelompok')->get();
 
-    return view('nasabah.edit', compact('nasabah', 'kelompok'));
-}
+        return view('nasabah.edit', compact('nasabah', 'kelompok'));
+    }
 
     public function update(Request $request, Nasabah $nasabah)
     {
@@ -112,25 +148,21 @@ class NasabahController extends Controller
 
             'nik' => [
                 'required',
-                'string',
-                'max:30',
+                'digits:16',
                 Rule::unique('nasabah', 'nik')
                     ->ignore($nasabah->id),
             ],
 
             'nama' => 'required|string|max:255',
-            'nama_ketua' => 'required|string|max:255',
-            'ahli_waris' => 'required|string|max:255',
-         'tanggal_pengajuan' => 'required|date',
+            'ahli_waris' => 'nullable|string|max:255',
+            'tanggal_pencairan' => 'nullable|date',
             'alamat' => 'nullable|string',
             'desa' => 'nullable|string|max:100',
             'pekerjaan' => 'nullable|string|max:100',
-            'status' => 'required|in:Aktif,Tidak Aktif',
             'keterangan' => 'nullable|string',
             'kelompok_id' => 'nullable|exists:kelompok,id',
-           'jumlah_pengajuan' => 'required|numeric|min:0',
+            'jumlah_pengajuan' => 'nullable|numeric|min:0',
         ]);
-    
 
         $nasabah->update($validated);
 
@@ -148,99 +180,89 @@ class NasabahController extends Controller
             ->with('success', 'Data nasabah berhasil dihapus.');
     }
 
-//     public function kelompok()
-// {
-//     return $this->belongsTo(Kelompok::class, 'kelompok_id');
-// }
-   
-public function import(Request $request)
-{
-    $request->validate([
-        'file' => 'required|mimes:xlsx,xls,csv|max:5120',
-    ], [
-        'file.required' => 'Silakan pilih file terlebih dahulu.',
-        'file.mimes' => 'File harus berformat Excel atau CSV.',
-        'file.max' => 'Ukuran file maksimal 5 MB.',
-    ]);
+    // IMPORT DATA NASABAH
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv|max:5120',
+        ], [
+            'file.required' => 'Silakan pilih file terlebih dahulu.',
+            'file.mimes' => 'File harus berformat Excel atau CSV.',
+            'file.max' => 'Ukuran file maksimal 5 MB.',
+        ]);
 
-    Excel::import(new NasabahImport, $request->file('file'));
+        Excel::import(new NasabahImport, $request->file('file'));
 
-    return redirect()
-        ->route('admin.nasabah.index')
-        ->with('success', 'Data nasabah berhasil diimport.');
-}
+        return redirect()
+            ->route('admin.nasabah.index')
+            ->with('success', 'Data nasabah berhasil diimport.');
+    }
 
-public function sinkronisasiKelompok()
-{
-    $nasabahList = Nasabah::whereNotNull('nama_kelompok')
-        ->where('nama_kelompok', '!=', '')
-        ->get();
+    // SINKRONISASI KELOMPOK
+    public function sinkronisasiKelompok()
+    {
+        $nasabahList = Nasabah::whereNotNull('nama_kelompok')
+            ->where('nama_kelompok', '!=', '')
+            ->get();
 
-    foreach ($nasabahList as $nasabah) {
+        foreach ($nasabahList as $nasabah) {
+            $namaKelompok = trim($nasabah->nama_kelompok);
 
-        $namaKelompok = trim($nasabah->nama_kelompok);
+            $kelompok = Kelompok::whereRaw(
+                'LOWER(TRIM(nama_kelompok)) = ?',
+                [strtolower($namaKelompok)]
+            )->first();
 
-        // Cari kelompok berdasarkan nama
-        $kelompok = Kelompok::whereRaw(
-            'LOWER(TRIM(nama_kelompok)) = ?',
-            [strtolower($namaKelompok)]
-        )->first();
+            if (!$kelompok) {
+                $kelompok = Kelompok::create([
+                    'nama_kelompok' => $namaKelompok,
+                    'desa' => $nasabah->desa,
+                    'jumlah_anggota' => 0,
+                ]);
+            }
 
-        // Kalau belum ada, otomatis buat
-        if (!$kelompok) {
-            $kelompok = Kelompok::create([
-                'nama_kelompok' => $namaKelompok,
-                'desa' => $nasabah->desa,
-                'ketua' => $nasabah->nama_ketua,
-                'jumlah_anggota' => 0,
+            $nasabah->update([
+                'kelompok_id' => $kelompok->id,
             ]);
         }
 
-        // Hubungkan nasabah dengan kelompok
-        $nasabah->update([
-            'kelompok_id' => $kelompok->id,
-        ]);
+        // HITUNG ULANG ANGGOTA
+        $kelompokList = Kelompok::all();
+
+        foreach ($kelompokList as $kelompok) {
+            $jumlah = Nasabah::where(
+                'kelompok_id',
+                $kelompok->id
+            )->count();
+
+            $kelompok->update([
+                'jumlah_anggota' => $jumlah,
+            ]);
+        }
+
+        return redirect()
+            ->route('admin.kelompok.index')
+            ->with('success', 'Data kelompok berhasil disinkronisasi otomatis.');
     }
 
-    // Hitung ulang jumlah anggota setiap kelompok
-    $kelompokList = Kelompok::all();
-
-    foreach ($kelompokList as $kelompok) {
-        $jumlah = Nasabah::where(
-            'kelompok_id',
-            $kelompok->id
-        )->count();
-
-        $kelompok->update([
-            'jumlah_anggota' => $jumlah,
+    // IMPORT JUMLAH PENGAJUAN
+    public function importJumlahPengajuan(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv|max:5120',
         ]);
+
+        $import = new JumlahPengajuanImport();
+
+        Excel::import($import, $request->file('file'));
+
+        return redirect()
+            ->route('admin.nasabah.index')
+            ->with(
+                'success',
+                'Import berhasil! ' .
+                $import->berhasil . ' data jumlah pengajuan diperbarui. ' .
+                $import->tidakDitemukan . ' nomor nasabah tidak ditemukan.'
+            );
     }
-
-    return redirect()
-        ->route('admin.kelompok.index')
-        ->with('success', 'Data kelompok berhasil disinkronisasi otomatis.');
-}
-
-public function importJumlahPengajuan(Request $request)
-{
-    $request->validate([
-        'file' => 'required|mimes:xlsx,xls,csv|max:5120',
-    ]);
-
-    $import = new JumlahPengajuanImport();
-
-    Excel::import(
-        $import,
-        $request->file('file')
-    );
-
-    return redirect()
-        ->route('admin.nasabah.index')
-        ->with(
-            'success',
-            'Import berhasil! ' .
-            $import->berhasil . ' data jumlah pengajuan diperbarui. ' .
-            $import->tidakDitemukan . ' nomor nasabah tidak ditemukan.'
-        );
-}
 }

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Nasabah;
 
 class Kelompok extends Model
 {
@@ -15,12 +14,14 @@ class Kelompok extends Model
     protected $fillable = [
         'nama_kelompok',
         'desa',
-        'ketua',
         'jumlah_anggota',
     ];
 
     public function nasabah()
     {
-        return $this->hasMany(Nasabah::class, 'kelompok_id');
+        return $this->hasMany(
+            Nasabah::class,
+            'kelompok_id'
+        );
     }
 }

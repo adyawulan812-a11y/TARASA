@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    /**
+     * HALAMAN LOGIN
+     */
     public function showLogin()
     {
         if (Auth::check()) {
@@ -18,6 +21,9 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
+    /**
+     * PROSES LOGIN
+     */
     public function login(Request $request)
     {
         $credentials = $request->validate([
@@ -25,12 +31,16 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (Auth::attempt(
+            $credentials,
+            $request->boolean('remember')
+        )) {
             $request->session()->regenerate();
 
-            return redirect()
-                ->intended(route('admin.dashboard'))
-                ->with('success', 'Selamat datang di TARASA.');
+            // Langsung masuk dashboard tanpa notifikasi
+            return redirect()->intended(
+                route('admin.dashboard')
+            );
         }
 
         return back()
@@ -40,6 +50,9 @@ class AuthController extends Controller
             ->onlyInput('email');
     }
 
+    /**
+     * PROSES LOGOUT
+     */
     public function logout(Request $request)
     {
         Auth::logout();
@@ -47,49 +60,53 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()
-            ->route('login')
+        return redirect()->route('login')
             ->with('success', 'Anda berhasil logout.');
     }
 
+    /**
+     * HALAMAN LUPA PASSWORD
+     */
     public function showForgotPassword()
-{
-    return view('auth.forgot-password');
-}
-
-
-public function updateForgotPassword(Request $request)
-{
-    $request->validate([
-        'email' => ['required', 'email'],
-        'password' => ['required', 'min:8', 'confirmed'],
-    ], [
-        'email.required' => 'Email wajib diisi.',
-        'email.email' => 'Format email tidak valid.',
-        'password.required' => 'Password baru wajib diisi.',
-        'password.min' => 'Password minimal 8 karakter.',
-        'password.confirmed' => 'Konfirmasi password tidak cocok.',
-    ]);
-
-    $user = User::where('email', $request->email)->first();
-
-    if (!$user) {
-        return back()
-            ->withInput($request->only('email'))
-            ->withErrors([
-                'email' => 'Email tersebut tidak terdaftar.'
-            ]);
+    {
+        return view('auth.forgot-password');
     }
 
-    $user->update([
-        'password' => Hash::make($request->password),
-    ]);
+    /**
+     * PROSES PERUBAHAN PASSWORD
+     */
+    public function updateForgotPassword(Request $request)
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'min:8', 'confirmed'],
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'password.required' => 'Password baru wajib diisi.',
+            'password.min' => 'Password minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi password tidak cocok.',
+        ]);
 
-    return redirect()
-        ->route('login')
-        ->with(
-            'success',
-            'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.'
-        );
-}
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors([
+                    'email' => 'Email tersebut tidak terdaftar.',
+                ]);
+        }
+
+        $user->update([
+            'password' => Hash::make($request->password),
+        ]);
+
+        return redirect()
+            ->route('login')
+            ->with(
+                'success',
+                'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.'
+            );
+    }
 }

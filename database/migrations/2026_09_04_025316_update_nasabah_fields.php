@@ -16,10 +16,7 @@ return new class extends Migration
             }
 
             // Tambahkan nama ketua jika belum ada
-            if (!Schema::hasColumn('nasabah', 'nama_ketua')) {
-                $table->string('nama_ketua')->nullable()->after('nama');
-            }
-
+         
             // alamat SUDAH ADA, jadi tidak ditambahkan lagi
 
             // Tambahkan ahli waris jika belum ada
@@ -38,9 +35,6 @@ return new class extends Migration
                 $table->string('no_hp')->nullable();
             }
 
-            if (Schema::hasColumn('nasabah', 'nama_ketua')) {
-                $table->dropColumn('nama_ketua');
-            }
 
             if (Schema::hasColumn('nasabah', 'ahli_waris')) {
                 $table->dropColumn('ahli_waris');

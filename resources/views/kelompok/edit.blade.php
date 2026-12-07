@@ -117,27 +117,7 @@
 
 
                         {{-- KETUA --}}
-                        {{-- <div class="col-md-6 mb-3">
-
-                            <label for="ketua" class="form-label">
-                                Ketua Kelompok
-                            </label>
-
-                            <input
-                                type="text"
-                                id="ketua"
-                                name="ketua"
-                                class="form-control @error('ketua') is-invalid @enderror"
-                                value="{{ old('ketua', $kelompok->ketua) }}"
-                            >
-
-                            @error('ketua')
-                                <div class="invalid-feedback">
-                                    {{ $message }}
-                                </div>
-                            @enderror
-
-                        </div> --}}
+                       
 
 
                         {{-- JUMLAH ANGGOTA --}}
